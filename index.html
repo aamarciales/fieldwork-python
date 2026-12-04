@@ -811,6 +811,12 @@ function progressPart(id){
  const colon=id.indexOf(':');
  return colon===-1?[id,'']:[id.slice(0,colon),id.slice(colon+1)];
 }
+function progressKnownKey(id){
+ const [name,item]=progressPart(id);
+ if(!item)return id===name&&progressScalars.includes(name);
+ if(name==='steps')return progressLessonIds.has(item);
+ return progressMaps.includes(name)&&progressTaskIds.has(item);
+}
 function progressValid(id,value){
  const [name,item]=progressPart(id);
  if(name==='lesson')return !item&&progressLessonIds.has(value);
@@ -833,7 +839,8 @@ function progressFields(data){
 }
 function progressPut(data,id,value){
  const [name,item]=progressPart(id);
- if(item)data[name][item]=value;else data[name]=value;
+ const object=item?data[name]:data, field=item||name;
+ if(value===null)delete object[field];else object[field]=value;
 }
 function progressGet(data,id){
  const [name,item]=progressPart(id);return item?data[name][item]:data[name];
@@ -901,9 +908,9 @@ function refreshProgressView(before){
  const id=key();
  if(changed('answers:'+id)&&!current.tasks&&tab==='practice'&&typeof render==='function'){render();return}
  const code=document.getElementById('code'),input=document.getElementById('stdin');
- if(code&&changed('drafts:'+id)&&typeof saved.drafts[id]==='string'){
+ if(code&&changed('drafts:'+id)){
   const start=code.selectionStart,end=code.selectionEnd;
-  code.value=saved.drafts[id];code.setSelectionRange(start,end);code.onscroll?.();
+  code.value=saved.drafts[id]??current.tasks[step].starter;code.setSelectionRange(start,end);code.onscroll?.();
  }
  if(input&&changed('inputs:'+id))input.value=saved.inputs[id]||'';
  if(current.tasks&&tab==='practice'&&(changed('checks:'+id)||changed('done:'+id))&&typeof renderSavedCheck==='function')renderSavedCheck();
@@ -912,7 +919,8 @@ function refreshProgressView(before){
 // A server revision applies to exactly one key. Preserve incompatible offline work for review.
 function mergeProgressRecord(data,record){
  const {key:id,value,rev}=record,m=data._progressV1;
- if(!progressValid(id,value)||!Number.isSafeInteger(rev)||rev<=(m.versions[id]||0))return;
+ if(!Number.isSafeInteger(rev)||rev<=(m.versions[id]||0))return;
+ if(value===null?!progressKnownKey(id):!progressValid(id,value))return;
  m.versions[id]=rev;
  const local=progressGet(data,id);
  if(!m.dirty[id]||progressSame(local,value)){
@@ -974,8 +982,17 @@ async function syncProgressNow(){
       delete m.dirty[rec.key];delete m.conflicts[rec.key];
      }
     }
-    for(const rec of res.conflicts)mergeProgressRecord(data,rec);
+    for(const rec of res.conflicts){
+     // The service can also report that a previously known record is absent.
+     if(rec.rev===0&&rec.value===null){
+      const expected=batch.find(change=>change.key===rec.key)?.base;
+      if(expected===m.versions[rec.key])delete m.versions[rec.key];
+     }else mergeProgressRecord(data,rec);
+    }
    });
+   if(res.conflicts.length&&progressSame(batch,progressBatch(progressDisk()))){
+    throw Error(tx('Cloud progress changed. Retrying shortly.','El progreso en la nube cambió. Volveremos a intentarlo.'));
+   }
   }
   if(session===progressCredential()){
    progressReadCommit((data,m)=>{m.syncedAt=Date.now()});
@@ -1035,7 +1052,7 @@ function openProgressAccount(){
    box.append(element('p',tx('Both devices changed this answer. Choose which version to keep.','Ambos dispositivos cambiaron esta respuesta. Elige la versión que quieres conservar.')));
    for(const [remote,value] of [[false,progressGet(saved,id)],[true,other.value]]){
     const title=remote?tx('Cloud version','Versión de la nube'):tx('This device','Este dispositivo');
-    const display=name==='answers'&&exercise?tx(exercise.options[value.choice],esExercise.options[value.choice]):String(value);
+    const display=value===null?tx('Removed','Eliminada'):name==='answers'&&exercise?tx(exercise.options[value.choice],esExercise.options[value.choice]):String(value);
     box.append(element('strong',title),element('pre',display),action(remote?tx('Keep cloud version','Conservar la nube'):tx('Keep this version','Conservar esta versión'),()=>{
      const before=progressView,data=progressDisk(),m=data._progressV1;
      if(m.conflicts[id]?.rev===other.rev){
