@@ -1,0 +1,15 @@
+{
+  "name": "fieldwork-private-tutor",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "PROGRESS_STORE", "class_name": "LearningProgress" }
+    ]
+  },
+  "migrations": [
+    { "tag": "progress-v1", "new_sqlite_classes": ["LearningProgress"] }
+  ]
+}
