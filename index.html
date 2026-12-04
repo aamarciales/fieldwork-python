@@ -800,10 +800,16 @@ const progressMaps = ['done','drafts','inputs','answers','checks','steps'];
 const progressScalars = ['lesson','language'];
 let progressView = new Map();
 let progressStarted = false;
-let progressBusy = false;
+let progressJob;
 let progressTimer;
 let progressError = '';
-let progressRetry = 2000;
+let progressSessionSeen = '';
+let progressPullRequested = false;
+let progressRetries = 0;
+let progressEditVersion = 0;
+let lastForegroundEvent = 0;
+const uploadDelay = 3000;
+const retryDelays = [5000, 30000];
 const progressLessonIds = new Set(lessons.map(l=>l.url));
 const progressTaskIds = new Set(lessons.flatMap(l=>activities(l).map((_,i)=>key(l,i))));
 const progressSame = (a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -876,27 +882,37 @@ function progressSyncStatus(){
  else if(!progressCredential()){state='local';message=tx('Saved on this device','Guardado en este dispositivo')}
  else if(!navigator.onLine){state='offline';message=tx('Offline · saved on device','Sin conexión · guardado en el dispositivo')}
  else if(conflicts){state='conflict';message=tx('Review two versions','Revisa las dos versiones')}
- else if(progressBusy){state='syncing';message=tx('Syncing…','Sincronizando…')}
+ else if(progressJob&&(pending||!m.syncedAt)){state='syncing';message=tx('Syncing…','Sincronizando…')}
  else if(progressError){state='error';message=tx('Sync pending','Sincronización pendiente')}
  else if(pending||!m.syncedAt){state='pending';message=tx('Waiting to sync','Pendiente de sincronizar')}
  else message=tx('Saved to cloud','Guardado en la nube');
  return {state,message,lastSync:m.syncedAt||0,pending,conflicts};
 }
-function scheduleProgress(delay=650){
+function scheduleProgress(delay){
  clearTimeout(progressTimer);
- if(progressStarted&&progressCredential()&&navigator.onLine)progressTimer=setTimeout(syncProgressNow,delay);
+ if(progressStarted&&progressCredential()&&navigator.onLine)progressTimer=setTimeout(runQueuedProgress,delay);
+}
+function requestProgressPull(delay=0){
+ progressPullRequested=true;
+ progressRetries=0;
+ scheduleProgress(delay);
 }
 function saveProgressLocally(){
  if(!progressStarted){writeProgress(readyProgress(saved));return}
  const values=progressFields(saved),data=progressDisk(),m=data._progressV1;
+ let changed=false;
  for(const [id,value] of values){
   if(progressSame(value,progressView.get(id)))continue;
+  changed=true;
   progressPut(data,id,value);
   if(m.conflicts[id]&&progressSame(m.conflicts[id].value,value)){
    delete m.conflicts[id];delete m.dirty[id];
   }else m.dirty[id]=true;
  }
- writeProgress(data);progressNotify();scheduleProgress();
+ if(!changed)return;
+ progressEditVersion++;
+ writeProgress(data);progressNotify();
+ progressRetries=0;scheduleProgress(uploadDelay);
 }
 function refreshProgressView(before){
  const next=progressView;
@@ -954,11 +970,37 @@ function progressBatch(data){
  }
  return result;
 }
+function runQueuedProgress(flushEdits=false){
+ const session=progressCredential();
+ if(progressJob||!progressStarted||!session||!navigator.onLine)return progressJob;
+ const pull=progressPullRequested;
+ if(!pull&&!progressBatch(progressDisk()).length)return;
+ progressPullRequested=false;
+ progressJob=exchangeProgress(session,pull,flushEdits).finally(()=>{
+  progressJob=null;progressNotify();
+  if(session!==progressCredential()){
+   if(progressCredential())requestProgressPull();
+   return;
+  }
+  const pending=progressBatch(progressDisk()).length>0;
+  if(progressError){
+   if(pull)progressPullRequested=true;
+   if(pending&&progressRetries<retryDelays.length)scheduleProgress(retryDelays[progressRetries++]);
+  }else if(progressPullRequested||pending){
+   scheduleProgress(progressPullRequested?0:uploadDelay);
+  }
+ });
+ progressNotify();
+ return progressJob;
+}
 async function syncProgressNow(){
- if(!progressStarted||progressBusy||!progressCredential()||!navigator.onLine)return;
- const session=progressCredential();progressBusy=true;progressNotify();
+ if(progressJob)await progressJob;
+ clearTimeout(progressTimer);progressPullRequested=true;progressRetries=0;
+ return runQueuedProgress(true);
+}
+async function exchangeProgress(session,pull,flushEdits){
  try{
-  let more=true;
+  let more=pull;
   while(more&&session===progressCredential()){
    const since=progressDisk()._progressV1.cursor;
    const page=await cloudRequest('/progress/read',{since},session,18000);
@@ -971,6 +1013,7 @@ async function syncProgressNow(){
   }
   while(session===progressCredential()){
    const batch=progressBatch(progressDisk());if(!batch.length)break;
+   const editVersion=progressEditVersion;
    const sent=new Map(batch.map(c=>[c.key,c.value]));
    const res=await cloudRequest('/progress/write',{changes:batch},session,18000);
    if(session!==progressCredential())return;
@@ -993,20 +1036,24 @@ async function syncProgressNow(){
    if(res.conflicts.length&&progressSame(batch,progressBatch(progressDisk()))){
     throw Error(tx('Cloud progress changed. Retrying shortly.','El progreso en la nube cambió. Volveremos a intentarlo.'));
    }
+   // New typing during a background upload gets its own pause before the next upload.
+   if(!flushEdits&&editVersion!==progressEditVersion)break;
   }
   if(session===progressCredential()){
    progressReadCommit((data,m)=>{m.syncedAt=Date.now()});
-   progressError='';progressRetry=2000;
+   progressError='';progressRetries=0;
   }
  }catch(err){
-  progressError=String(err.message||err);progressRetry=Math.min(60000,progressRetry*2);
- }finally{
-  progressBusy=false;progressNotify();scheduleProgress(progressError?progressRetry:15000);
+  if(session===progressCredential())progressError=String(err.message||err);
  }
 }
 function progressAuthChanged(){
  if(!window.fieldworkProgressStarted)return;
- progressError='';progressNotify();scheduleProgress(0);
+ const session=progressCredential();
+ if(session===progressSessionSeen)return;
+ progressSessionSeen=session;progressError='';progressNotify();
+ lastForegroundEvent=Date.now();
+ requestProgressPull();
 }
 function initProgressSync(){
  if(progressStarted)return;
@@ -1017,14 +1064,19 @@ function initProgressSync(){
   const old=progressView;
   saved=progressDisk();progressView=progressFields(saved);refreshProgressView(old);progressNotify();
  });
- window.addEventListener('online',()=>{progressNotify();scheduleProgress(0)});
+ window.addEventListener('online',()=>{progressNotify();requestProgressPull()});
  window.addEventListener('offline',progressNotify);
- window.addEventListener('focus',()=>scheduleProgress(0));
+ function resumeProgress(){
+  if(document.hidden||Date.now()-lastForegroundEvent<1000)return;
+  lastForegroundEvent=Date.now();
+  requestProgressPull(150);
+ }
+ window.addEventListener('focus',resumeProgress);
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden)scheduleProgress(0);
-  else if(Object.keys(saved._progressV1.dirty).length)void syncProgressNow();
+  if(!document.hidden)resumeProgress();
+  else if(progressBatch(progressDisk()).length){clearTimeout(progressTimer);void runQueuedProgress()}
  });
- progressNotify();scheduleProgress(0);
+ progressNotify();progressAuthChanged();
 }
 function openProgressAccount(){
  if(!progressCredential()){
@@ -1057,7 +1109,7 @@ function openProgressAccount(){
      const before=progressView,data=progressDisk(),m=data._progressV1;
      if(m.conflicts[id]?.rev===other.rev){
       if(remote){progressPut(data,id,other.value);delete m.dirty[id]}
-      delete m.conflicts[id];writeProgress(data);refreshProgressView(before);scheduleProgress(0);progressNotify();
+      delete m.conflicts[id];writeProgress(data);refreshProgressView(before);progressRetries=0;scheduleProgress(0);progressNotify();
      }
      paint();
     }));

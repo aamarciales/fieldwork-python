@@ -30,6 +30,8 @@ Las referencias de diseño están en [patrones de flujos de Anthropic](https://w
 
 La aplicación guarda automáticamente el borrador de Python, los datos de entrada, la opción elegida en cada pregunta, su comprobación, los ejercicios completados, el último ejercicio y el idioma. El avance que ya existía en ese navegador se incorpora cuando lo conectas. Si dos dispositivos cambiaron el mismo borrador o respuesta sin conexión, el estado **Revisar cambios** permite comparar y elegir la versión que quieres conservar.
 
+Mientras escribes, el navegador guarda el borrador inmediatamente. Tras una pausa de tres segundos, agrupa los cambios para enviarlos a Cloudflare. Una pestaña al día puede quedarse abierta sin generar consultas periódicas. Al abrirla, volver a ella o recuperar la conexión, busca el avance del otro dispositivo. Si tienes las dos pantallas abiertas y quieres actualizar una en ese momento, pulsa **Progreso → Sincronización al día → Sincronizar ahora**.
+
 Sin conexión, el navegador conserva los cambios de la práctica abierta y los envía al recuperar la conexión con una sesión válida. Los archivos HTML abiertos desde el disco guardan su propio avance local. La sincronización entre dispositivos funciona en la página de GitHub Pages.
 
 ## Tutor de OpenAI
