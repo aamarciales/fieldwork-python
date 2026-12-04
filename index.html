@@ -678,7 +678,7 @@ function shellHome(){
 function shellProgress(){
  const stat=shellStats(lessons),resume=shellResume();
  const items=routes.map(r=>{const t=shellStats(r.lessons);return '<button type="button" class="route-progress tone-'+r.id+'" data-shell-route="'+r.id+'"><span class="path-symbol">'+shellIcon(r.id)+'</span><span><strong>'+escapeHTML(shellText(...r.title))+'</strong>'+shellMeter(t)+'</span><small>'+t.done+' / '+t.count+'</small></button>'}).join('');
- return '<div class="shell-title"><h1>'+shellText('Your progress','Tu progreso')+'</h1></div><div class="progress-banner"><div><span>'+shellText('Course completed','Curso completado')+'</span><strong>'+shellPercent(stat.percent)+'%</strong>'+shellMeter(stat)+'<p>'+stat.done+' / '+total+' '+shellText('activities completed','actividades completadas')+'</p></div><div class="progress-return"><span>'+shellText('Current lesson','Lección actual')+'</span><b>'+escapeHTML(shellText(resume.l.title,resume.l.es.title))+'</b><small>'+shellText('Exercise ','Ejercicio ')+(resume.i+1)+' / '+activities(resume.l).length+'</small><button data-shell-resume type="button">'+shellText('Resume','Retomar')+'</button></div></div><section class="shell-block"><h2 class="sub-title">'+shellText('By learning path','Por ruta')+'</h2><div class="route-bars">'+items+'</div></section><section class="sync-card"><div><h2>'+shellText('Cloud progress','Progreso en la nube')+'</h2><small data-sync-time></small><p data-sync-invite hidden></p></div>'+shellAccountButton()+'</section>';
+ return '<div class="shell-title"><h1>'+shellText('Your progress','Tu progreso')+'</h1></div><div class="progress-banner"><div><span>'+shellText('Overall progress','Avance total')+'</span><strong>'+shellPercent(stat.percent)+'%</strong>'+shellMeter(stat)+'<p>'+stat.done+' / '+total+' '+shellText('activities completed','actividades completadas')+'</p></div><div class="progress-return"><span>'+shellText('Current lesson','Lección actual')+'</span><b>'+escapeHTML(shellText(resume.l.title,resume.l.es.title))+'</b><small>'+shellText('Exercise ','Ejercicio ')+(resume.i+1)+' / '+activities(resume.l).length+'</small><button data-shell-resume type="button">'+shellText('Resume','Retomar')+'</button></div></div><section class="shell-block"><h2 class="sub-title">'+shellText('By learning path','Por ruta')+'</h2><div class="route-bars">'+items+'</div></section><section class="sync-card"><div><h2>'+shellText('Cloud progress','Progreso en la nube')+'</h2><small data-sync-time></small><p data-sync-invite hidden></p></div>'+shellAccountButton()+'</section>';
 }
 function shellLessonRow(l){
  const stat=shellStats([l]);const b=document.createElement('button');
@@ -894,7 +894,7 @@ function saveProgressLocally(){
 function refreshProgressView(before){
  const next=progressView;
  const changed=id=>!progressSame(before.get(id),next.get(id));
- if(typeof refreshShell==='function')refreshShell();
+ if(before.size===next.size&&![...next].some(([id,value])=>!progressSame(value,before.get(id))))return;
  if(typeof updateProgress==='function')updateProgress();
  if(typeof showNav==='function')showNav();
  if(!document.getElementById('workspace'))return;
@@ -928,8 +928,7 @@ function mergeProgressRecord(data,record){
 }
 function progressReadCommit(change){
  const old=progressView,data=progressDisk();change(data,data._progressV1);writeProgress(data);
- const altered=old.size!==progressView.size||[...progressView].some(([k,v])=>!progressSame(v,old.get(k)));
- if(altered)refreshProgressView(old);
+ refreshProgressView(old);
 }
 function progressBatch(data){
  const m=data._progressV1, result=[];let bytes=20;
@@ -1004,7 +1003,10 @@ function initProgressSync(){
  window.addEventListener('online',()=>{progressNotify();scheduleProgress(0)});
  window.addEventListener('offline',progressNotify);
  window.addEventListener('focus',()=>scheduleProgress(0));
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleProgress(0)});
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)scheduleProgress(0);
+  else if(Object.keys(saved._progressV1.dirty).length)void syncProgressNow();
+ });
  progressNotify();scheduleProgress(0);
 }
 function openProgressAccount(){
