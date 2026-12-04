@@ -1,0 +1,26 @@
+# Fieldwork · Python practice lab
+
+[Practica en el laboratorio bilingüe](https://aamarciales.github.io/fieldwork-python/)
+
+El laboratorio acompaña las 79 páginas del [handbook de Datalumina](https://python.datalumina.com). Puedes alternar **English**, **Español** y **English + Español** sin perder el código que estás escribiendo. Las lecturas, los ejemplos y los retos son material de práctica original.
+
+## Practicar
+
+1. Elige una lección. Lee «Antes de practicar», predice el resultado y escribe Python en el editor.
+2. Pulsa **Ejecutar** para ver la salida o **Comprobar salida** para compararla con el ejercicio. Las cadenas y los resultados esperados conservan su escritura original al cambiar de idioma.
+3. Pulsa **Guía de la lección** y pregunta por el ejercicio. La guía incluida funciona sin conexión. En **Apuntes** encontrarás explicaciones y vocabulario. El contador bajo el editor muestra los espacios iniciales de la línea activa. Tab sangra, Mayús+Tab reduce la sangría y Esc sale del editor.
+
+El progreso se guarda en el navegador para la dirección que usas. La página pública y la versión local tienen progresos independientes. También puedes abrir index.html directamente en el navegador.
+
+## Tutor de OpenAI
+
+1. En tu Mac, [descarga el proyecto](https://github.com/aamarciales/fieldwork-python/archive/refs/heads/main.zip), descomprímelo y abre **Conectar tutor.command**. También puedes abrir Terminal en la carpeta del proyecto y ejecutar `python3 tutor.py`. Necesitas Python 3.
+2. Pega tu clave de OpenAI cuando Terminal te la pida y pulsa Intro. La entrada es invisible. El proceso mantiene la clave en memoria. Se abrirá el laboratorio local con el tutor conectado.
+3. Para trabajar en la **página pública** desde ese Mac, abre **Guía de la lección → Conectar OpenAI**. Copia el **código de sesión** que muestra Terminal. Si el navegador pide permiso para acceder a la red local, concédelo para usar el conector. También puedes usar la pestaña local que abrió el iniciador.
+4. Escribe tu pregunta. El tutor recibe los datos del ejercicio, tu código, la última ejecución y los mensajes recientes de ese ejercicio. Cada pregunta conectada usa tu cuenta de API. Cierra el proceso con Ctrl+C al terminar.
+
+El conector escucha en 127.0.0.1 y usa la API Responses con store=false. Puedes configurar OPENAI_API_KEY en el entorno del proceso o usar la entrada oculta. FIELDWORK_MODEL permite cambiar el modelo (por defecto gpt-4.1-mini). En otro dispositivo, la guía incluida funciona enseguida. Para respuestas de OpenAI se necesita el conector en el dispositivo que abre la página.
+
+## Créditos
+
+Handbook de Dave Ebbelaar / Datalumina. El motor incluido es [Pyodide 0.27.7](https://github.com/pyodide/pyodide/tree/0.27.7), con CPython y su biblioteca estándar. [Licencia del motor](https://github.com/pyodide/pyodide/blob/0.27.7/LICENSE).
