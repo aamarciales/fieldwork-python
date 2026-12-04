@@ -60,8 +60,11 @@ class Tutor(BaseHTTPRequestHandler):
         self.send(204 if self.trusted() else 403)
 
     def do_GET(self):
-        if self.headers.get("Host") != f"127.0.0.1:{PORT}" or self.path != "/":
+        if self.headers.get("Host") != f"127.0.0.1:{PORT}" or self.path not in ("/", "/python-runtime.js"):
             return self.send(404)
+        if self.path == "/python-runtime.js":
+            asset = ROOT / "python-runtime.js"
+            return self.send(200, asset.read_bytes(), "application/javascript") if asset.is_file() else self.send(404)
         for name in ("Fieldwork.html", "index.html"):
             file = ROOT / name
             if file.is_file():

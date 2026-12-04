@@ -2,7 +2,17 @@
 
 [Practica en el laboratorio bilingüe](https://aamarciales.github.io/fieldwork-python/)
 
-El laboratorio acompaña las 79 páginas del [handbook de Datalumina](https://python.datalumina.com). Puedes alternar **English**, **Español** y **English + Español** sin perder el código que estás escribiendo. Las lecturas, los ejemplos y los retos son material de práctica original.
+El laboratorio conserva los temas prácticos del [handbook de Datalumina](https://python.datalumina.com). Puedes alternar **English**, **Español** y **English + Español** sin perder el código que estás escribiendo. Las lecturas, los ejemplos y los retos son material de práctica original.
+
+## Taller BRIX · agentes y orquestación
+
+[Abre el primer reto desde tu teléfono](https://aamarciales.github.io/fieldwork-python/?case=brix-first). GitHub Pages sirve la lectura y el editor. Al pulsar **Ejecutar** por primera vez, el navegador descarga el motor de Python. Las prácticas y la guía incorporada funcionan con el Mac apagado. Tus borradores y tu avance se guardan en el navegador de cada dispositivo.
+
+**Agentes BRIX** contiene 28 ejercicios en siete talleres. Empieza por una función para consultar ventas. Continúa con memoria y frescura, una receta de etiquetado de campañas y el contrato de herramientas MCP. Practica flujos de artículos y diseños antes de coordinar especialistas y evaluar sus resultados en un conjunto reservado. Los ejercicios usan datos ficticios y respuestas de modelo preparadas para reproducir y comparar las decisiones. En el selector del taller se conservan los accesos a instalar Python y configurar VS Code.
+
+Para ejecutar un ejemplo con un modelo real en tu computadora, descarga [agente_brix.py](agente_brix.py) y ejecuta `python3 agente_brix.py`. El agente llama una herramienta que lee el brief local de una campaña ficticia y redacta su respuesta con el resultado. El programa incluye instrucciones en español e inglés y requiere acceso a la API de OpenAI.
+
+Las referencias de diseño están en [patrones de flujos de Anthropic](https://www.anthropic.com/research/building-effective-agents), [orquestación con el SDK de OpenAI](https://openai.github.io/openai-agents-python/multi_agent/), [llamadas a herramientas](https://developers.openai.com/api/docs/guides/function-calling) y [arquitectura MCP](https://modelcontextprotocol.io/docs/learn/architecture).
 
 ## Practicar
 
