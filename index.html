@@ -133,9 +133,14 @@ function applyLanguage(){
  label('run','▷ Run','▷ Ejecutar');label('check','Check output','Comprobar salida');label('stop','Stop','Detener');label('reset','Reset','Restablecer');
  document.querySelector('.aux summary').textContent=tx('Input for input()','Datos para input()');$('stdin').placeholder=tx('Separate answers with |','Separa respuestas con |');
  let el=$('indentLevel');if(!el){el=document.createElement('div');el.id='indentLevel';el.className='indentlevel';document.querySelector('.codebox').after(el);const code=$('code');code.addEventListener('click',()=>indentInfo(code));code.addEventListener('keyup',()=>indentInfo(code));}
+ let ws=$('whiteSpaceView');
+ if(!ws){ws=document.createElement('details');ws.id='whiteSpaceView';ws.className='aux';ws.innerHTML='<summary></summary><pre id="spaceMap"></pre>';el.after(ws);ws.ontoggle=()=>indentInfo($('code'))}
+ ws.querySelector('summary').textContent=tx('See indentation','Ver la sangría');
+ if($('output').textContent==='Ready to run.'||$('output').dataset.ready==='yes'){if(!lastRuns.has(key())){$('output').textContent=tx('Ready to run.','Listo para ejecutar.');$('output').dataset.ready='yes'}}
  indentInfo($('code'));
 }
 function indentInfo(code){
+ if($('whiteSpaceView')?.open)$('spaceMap').textContent=code.value.split('\n').map((line,i)=>String(i+1).padStart(2)+' │ '+line.replace(/^[ \t]+/,ws=>ws.replace(/ /g,'·').replace(/\t/g,'⇥   '))).join('\n');
  const row=code.value.slice(0,code.selectionStart).split('\n').length;
  const spaces=code.value.split('\n')[row-1].match(/^[ \t]*/)[0].replace(/\t/g,'    ').length;
  $('indentLevel').textContent=tx('Line','Línea')+' '+row+' · '+spaces+' '+tx('leading spaces','espacios iniciales')+' · Tab ±4 · Esc '+tx('to leave','para salir');
@@ -165,6 +170,7 @@ function offlineAnswer(question){
   const es=block<0?'Las instrucciones del nivel principal de este ejercicio pueden empezar en la primera columna.':'La línea '+(block+1)+' abre un bloque. Su contenido debe comenzar más a la derecha.';
   return bilingualAnswer(en+' Python groups statements by their leading spaces. Try this example. Which line always runs?',es+' Python agrupa las instrucciones por los espacios iniciales. Prueba este ejemplo. ¿Qué línea se ejecuta siempre?')+'\n\nif 2 > 1:\n    print("inside")\nprint("outside")';
  }
+ if(/\bbatch(es)?\b|\blotes?\b/.test(q)&&l.title==='Operators'&&step===0)return bilingualAnswer('A batch is a group of images. Here, images = 29 is the total and batch_size = 6 is the number per group. How many groups of 6 can you fill before you run out?', 'Un batch es un lote de imágenes. Aquí images = 29 es el total y batch_size = 6 es la cantidad por lote. ¿Cuántos grupos de 6 puedes llenar antes de que te falten imágenes?');
  if(/\bbatch(es)?\b|\blotes?\b/.test(q))return bilingualAnswer('A batch is a group. In Python basics, if batch_a = 12 and batch_b = 7, the names refer to counts of items. The + operator adds the counts, so print(batch_a + batch_b) displays 19. What would it print if batch_b changed to 1?','Batch significa «lote». En Fundamentos, si batch_a = 12 y batch_b = 7, los nombres representan cantidades de elementos. El operador + suma esas cantidades, así que print(batch_a + batch_b) muestra 19. ¿Qué mostraría si cambiaras batch_b a 1?');
  if(/error|traceback|failed|fall[oó]/.test(q)&&c.last_run?.output){
   const line=c.last_run.output.trim().split('\n').pop();
@@ -176,14 +182,14 @@ function offlineAnswer(question){
  const tokens=[...new Set(q.match(/[a-z0-9_]+/g)||[])].filter(w=>w.length>2&&!ignore.has(w));
  const candidates=l.notes.map((n,i)=>[n,e.notes[i]]).concat([[e.readingEn,e.readingEs]]);
  const ranked=candidates.map(pair=>({pair,score:tokens.reduce((sum,w)=>sum+(norm(pair.join(' ')).includes(w)?1:0),0)})).sort((a,b)=>b.score-a.score);
- if(ranked[0].score)return bilingualar(ranked[0].pair);
+ if(ranked[0].score)return answerPair(ranked[0].pair);
  if(/por que|why|funciona|work|explica|explain/.test(q)&&t.why&&l.tasks)return bilingualAnswer(t.why,u.why);
  if(/significa|means?|meaning|traduc|word|palabra/.test(q)){
   const found=vocabulary.find(([w])=>q.includes(w)||q.includes(norm(wordsES[w][0])));if(found)return bilingualAnswer(found[0]+' — '+found[1],wordsES[found[0]][0]+' — '+wordsES[found[0]][1]);
  }
  return bilingualAnswer('The built-in guide can explain this lesson, give a hint, or discuss indentation. For a detailed answer about your own code, connect OpenAI. A starting point for this exercise: '+(t.hint||e.readingEn),'La guía incluida puede explicar esta lección, dar pistas o explicar la sangría. Para una respuesta libre acerca de tu código, conecta OpenAI. Puedes empezar por aquí: '+(u.hint||e.readingEs));
 }
-function bilingualar(pair){return bilingualAnswer(pair[0],pair[1])}
+function answerPair(pair){return bilingualAnswer(pair[0],pair[1])}
 const localTutor='http://127.0.0.1:48769';
 let pairing='',connected=false;
 try{pairing=sessionStorage.getItem('fieldwork.pair')||''}catch{}
@@ -272,7 +278,7 @@ function showNav(scroll=false){
    b.onclick=()=>{selectLesson(l);$('side').classList.remove('show')};d.append(b);
   }nav.append(d);
  }
- if(!nav.children.length)nav.textContent='No lessons found.';
+ if(!nav.children.length)nav.textContent=tx('No lessons found.','No se encontraron lecciones.');
  if(scroll){const active=nav.querySelector('.active');if(active)nav.scrollTop+=active.getBoundingClientRect().top-nav.getBoundingClientRect().top-nav.clientHeight/2;}
 }
 function selectLesson(l){current=l;step=Math.min(saved.steps[l.url]||0,activities(l).length-1);saved.lesson=l.url;tab='practice';save();render();window.scrollTo(0,0)}
@@ -309,8 +315,8 @@ function renderBase(){
  if(!current.tasks){
   $('workspace').innerHTML='<div class="card notes">'+actionButtons()+'<h2>'+escapeHTML(task.question)+'</h2><div id="options"></div><button class="primary quizcheck" id="check">Check answer</button><p class="quizmsg" id="message" aria-live="polite"></p></div>';
   for(const [i,opt] of task.options.entries()){const b=document.createElement('button');b.className='opt';b.textContent=opt;b.setAttribute('aria-pressed','false');b.onclick=()=>{choice=i;[...$('options').children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j));$('message').textContent=''};$('options').append(b)}
-  $('message').textContent=saved.done[key()]?'Previously completed. Try it again from memory.':'';
-  $('check').onclick=()=>{if(choice===null){$('message').textContent='Choose an answer first.';return}const ok=choice===task.answer;$('message').textContent=tx(ok?'Correct.':'Try again.',ok?'Correcto.':'Inténtalo otra vez.')+' '+tx(task.why,activities(current.es)[step].why);if(ok)complete()};wireSteps();return;
+  $('message').textContent=saved.done[key()]?tx('Previously completed. Try it again from memory.','Ya lo completaste. Inténtalo de memoria.'):'';
+  $('check').onclick=()=>{if(choice===null){$('message').textContent=tx('Choose an answer first.','Elige primero una respuesta.');return}const ok=choice===task.answer;$('message').textContent=tx(ok?'Correct.':'Try again.',ok?'Correcto.':'Inténtalo otra vez.')+' '+tx(task.why,activities(current.es)[step].why);if(ok)complete()};wireSteps();return;
  }
  $('workspace').innerHTML='<div class="grid"><section class="card">'+actionButtons()+'<h2>'+escapeHTML(task.name)+'</h2><p class="prompt">'+escapeHTML(task.prompt)+'</p><div class="micro">Expected output</div><pre class="sample">'+escapeHTML(task.expected)+'</pre><details class="help"><summary>Get a hint</summary><p>'+escapeHTML(task.hint)+'</p></details><details class="help"><summary>See a solution</summary><pre class="sample">'+escapeHTML(task.solution)+'</pre><p>'+escapeHTML(task.why)+'</p></details></section><section class="editor"><div class="editorbar"><span class="file"><span class="pyicon">py</span>practice.py</span><button id="reset">Reset code</button></div><div class="codebox"><pre class="lines" id="lines" aria-hidden="true"></pre><textarea id="code" aria-label="Python code editor" spellcheck="false" autocapitalize="off" wrap="off"></textarea></div><details class="aux"><summary>Input for input()</summary><input id="stdin" aria-label="Input values" placeholder="Separate answers with |"></details><div class="actions"><button id="run" class="run">▷ Run code</button><button id="check" class="primary">Check output</button><button id="stop" class="soft" hidden>Stop</button></div><div class="console"><div class="consolehead">Terminal</div><pre id="output" aria-live="polite">Ready to run.</pre></div><p id="message" class="feedback" aria-live="polite"></p></section></div>';
  wireSteps();const code=$('code');code.value=saved.drafts[key()]??task.starter;
@@ -329,36 +335,36 @@ function renderBase(){
  }
  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();if(!worker)execute(false)}};
  $('stdin').value=saved.inputs[key()]||'';$('stdin').oninput=()=>{saved.inputs[key()]=$('stdin').value;save()};
- $('reset').onclick=()=>{if(code.value!==task.starter&&confirm('Replace your code with the starter for this exercise?')){code.value=task.starter;code.oninput();$('output').textContent='Starter restored.';$('message').textContent=''}};
+ $('reset').onclick=()=>{if(code.value!==task.starter&&confirm(tx('Replace your code with the starter for this exercise?','¿Reemplazar tu código por el código inicial de este ejercicio?'))){code.value=task.starter;code.oninput();$('output').textContent=tx('Starter restored.','Código inicial restaurado.');$('message').textContent=''}};
  $('run').onclick=()=>execute(false);$('check').onclick=()=>execute(true);
- $('stop').onclick=()=>{stop();busy(false);$('output').textContent='Execution stopped. Your code is still here.'};
- if(saved.done[key()])$('message').textContent='Previously completed. Try a different input or a second approach.';
+ $('stop').onclick=()=>{stop();busy(false);$('output').textContent=tx('Execution stopped. Your code is still here.','Ejecución detenida. Tu código sigue aquí.')};
+ if(saved.done[key()])$('message').textContent=tx('Previously completed. Try a different input or a second approach.','Ya lo completaste. Prueba con otro dato o con otro método.');
 }
 function busy(value){$('run').disabled=value;$('check').disabled=value;$('reset').disabled=value;$('stop').hidden=!value}
 function complete(){saved.done[key()]=true;save();updateProgress();showNav()}
 function execute(check){
- stop();const task=current.tasks[step];busy(true);$('output').textContent='Starting Python…';$('message').textContent='';
+ stop();const task=current.tasks[step];busy(true);$('output').textContent=tx('Starting Python…','Iniciando Python…');$('message').textContent='';
  function fail(msg){stop();busy(false);$('output').textContent=msg}
  try{
   engineURL ||= URL.createObjectURL(new Blob([$('engine').textContent],{type:'text/javascript'}));
   worker=new Worker(engineURL);timer=setTimeout(()=>fail('Python took too long to start. Try opening the file in Chrome or Firefox.'),45000);
   worker.onerror=e=>fail('Python could not run. '+e.message);
   worker.onmessage=({data})=>{
-   if(data.ready){clearTimeout(timer);$('output').textContent='Running…';timer=setTimeout(()=>fail('Stopped after 12 seconds. Check whether a loop can finish.'),12000);return}
+   if(data.ready){clearTimeout(timer);$('output').textContent=tx('Running…','Ejecutando…');timer=setTimeout(()=>fail('Stopped after 12 seconds. Check whether a loop can finish.'),12000);return}
    stop();busy(false);
    const output=data.output.replace(/\r\n/g,'\n').replace(/\n$/,'');
-   $('output').textContent=(output+(data.error?'\n'+data.error:'')).trimEnd()||'(No output)';
+   $('output').textContent=(output+(data.error?'\n'+data.error:'')).trimEnd()||tx('(No output)','(Sin salida)');
    lastRuns.set(key(),{...lastRuns.get(key()),output:output+(data.error?'\n'+data.error:'')});
    const m=$('message');m.classList.remove('error');
-   if(data.truncated){m.classList.add('error');m.textContent='Output limit reached. Print fewer lines and try again.';return}
-   if(data.error){m.classList.add('error');m.textContent='Read the error on the last line. Look for the line number in practice.py.';return}
+   if(data.truncated){m.classList.add('error');m.textContent=tx('Output limit reached. Print fewer lines.','Alcanzaste el límite de salida. Imprime menos líneas.');return}
+   if(data.error){m.classList.add('error');m.textContent=tx('The last line names the error. Check the line number in practice.py.','La última línea indica el error. Busca el número de línea en practice.py.');return}
    if(check){
     if(output===task.expected){complete();m.textContent=tx('Output matches.','La salida coincide.')+' '+tx(task.why,activities(current.es)[step].why)}
     else{const want=task.expected.split('\n'),got=output.split('\n');let i=0;while(i<want.length&&i<got.length&&got[i]===want[i])i++;
-    m.classList.add('error');m.textContent=i===want.length?'Your program printed extra lines. Check your print calls.':'Check line '+(i+1)+'. Expected '+JSON.stringify(want[i])+', got '+(i>=got.length?'no line':JSON.stringify(got[i]))+'.';}
+    m.classList.add('error');m.textContent=i===want.length?tx('Your program printed extra lines. Check print().','Tu programa imprimió líneas adicionales. Revisa print().'):tx('Check line','Revisa la línea')+' '+(i+1)+'. '+tx('Expected','Se esperaba')+' '+JSON.stringify(want[i])+'. '+tx('Received','Se recibió')+' '+(i>=got.length?tx('no line','ninguna línea'):JSON.stringify(got[i]))+'.';}
    }
   };
-  lastRuns.set(key(),{code:$('code').value,output:'',message:'Running…'});worker.postMessage({code:$('code').value,stdin:$('stdin').value});
+  lastRuns.set(key(),{code:$('code').value,output:'',message:tx('Running…','Ejecutando…')});worker.postMessage({code:$('code').value,stdin:$('stdin').value});
  }catch(e){fail('Unable to start Python. '+e.message)}
 }
 $('search').oninput=()=>showNav();$('openmenu').onclick=()=>{$('side').classList.add('show');showNav(true);$('search').focus()};$('closemenu').onclick=()=>$('side').classList.remove('show');document.addEventListener('keydown',e=>{if(e.key==='Escape')$('side').classList.remove('show')});
