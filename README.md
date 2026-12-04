@@ -24,3 +24,15 @@ El conector escucha en 127.0.0.1 y usa la API Responses con store=false. Puedes 
 ## Créditos
 
 Handbook de Dave Ebbelaar / Datalumina. El motor incluido es [Pyodide 0.27.7](https://github.com/pyodide/pyodide/tree/0.27.7), con CPython y su biblioteca estándar. [Licencia del motor](https://github.com/pyodide/pyodide/blob/0.27.7/LICENSE).
+
+## Casos prácticos de IA
+
+**Casos de IA** abre siete historias con 32 ejercicios de Python. Cada taller empieza con datos concretos y termina con una decisión que podrías aplicar en otra situación. Hay ejemplos de recepción de leche, inspección visual de envases, lecturas ausentes, soporte, facturas con OCR, tiempos de espera y entrenamiento de un clasificador. [Empezar con la recepción de leche](https://aamarciales.github.io/fieldwork-python/?case=milk-collection).
+
+En la guía, **Pregunta libre** abre una conversación con OpenAI que conserva su hilo al cambiar de lección mientras la página está abierta. **Ejercicio actual** incluye el código que estás editando y la salida de la última ejecución.
+
+## Diccionario
+
+Selecciona una palabra en una lectura o enunciado en inglés para abrir su ficha. Verás acepciones, información gramatical y el pasaje traducido. **Preguntar al tutor** permite interpretar el sentido concreto de esa palabra o expresión en la frase.
+
+La selección léxica incorporada adapta entradas de *English–español FreeDict+WikDict dictionary*, edición 2026.11.26, publicada por Karl Bartel. Se filtraron y abreviaron acepciones y se conservaron etiquetas gramaticales del [diccionario fuente](https://download.freedict.org/dictionaries/eng-spa/2026.11.26/). Datos de [Wiktionary](https://www.wiktionary.org/) vía [DBnary](https://kaiko.getalp.org/about-dbnary/) y [WikDict](https://www.wikdict.com/). La adaptación de estas entradas se distribuye con la misma licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
